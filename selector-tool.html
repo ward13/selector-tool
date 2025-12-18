@@ -145,6 +145,42 @@
             background-color: #cceeff;
         }
 
+        /* Hidden by default */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); /* Semi-transparent black */
+            z-index: 1000; /* Ensures it sits on top */
+        }
+
+        /* The actual white box */
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: left;
+            font-style: italic;
+            min-width: 300px;
+        }
+
+        /* Selects all list items inside a <ul> */
+        ul li {
+            margin-bottom: 10px;
+        }
+
+        /* Optional: Remove the margin from the very last item */
+        ul li:last-child {
+            margin-bottom: 0;
+        }
+
     </style>
 </head>
 <body>
@@ -153,14 +189,14 @@
         <h1>Name Selection Tool</h1>
 
         <div class="input-section">
-            <label for="name-input">Paste a list of names separated by commas or new lines:</label>
+            <label for="name-input">Paste a list of names separated by commas or new lines:  <a href="#" style="text-decoration: none" id="openModal">&#x2753;</a></label>
             <textarea id="name-input" placeholder="e.g., Alice, Bob, Charlie, Diana"></textarea>
         </div>
 
         <div class="controls">
             <button id="btn-load">Load Names</button>
             <button id="btn-select">Select Random Name</button>
-            <button id="btn-reset">Reset All</button>
+            <button id="btn-reset">Reset Selected</button>
         </div>
 
         <div class="result-display">
@@ -177,6 +213,26 @@
                 <h3>Already Selected</h3>
                 <ul id="selected-list"></ul>
             </div>
+            <div id="absent-pool" class="pool">
+                <h3>Absent</h3>
+                <ul id="absent-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalOverlay" class="overlay">
+        <div class="modal-content">
+            <h2>Tips</h2>
+            <ul>
+                <li>First type or paste list of names into the top text box.</li>
+                <li>Click <b>'Load Names'</b> to put list into  selection pool. This will also open the Reveal window</li>
+                <li>Click <b>'Select Random Name'</b> or <b>'Go'</b> in the Reveal Window to select a name. The selected name will move into the selected pool.</li>
+                <li><b>Drag and drop</b> names across the 3 pools as needed.</li>
+                <li>Clicking <b>'Reset Selected'</b> will move all names from selected pool back into selection pool. Absent names are not moved</li>
+                <li><b>Double Clicking</b> a name will delete it from all pools. You will need to load names again to add it back.</li>
+                <li>The <b>'Clear'</b> button in the Reveal window just clears the selected name from that window.</li>
+            </ul>
+            <button id="closeModal" style="color: blue">Dismiss</button>
         </div>
     </div>
 
@@ -190,8 +246,10 @@
             const lastSelectedDisplay = document.getElementById('last-selected');
             const poolList = document.getElementById('pool-list');
             const selectedList = document.getElementById('selected-list');
+            const absentList = document.getElementById('absent-list');
             const selectionPoolDiv = document.getElementById('selection-pool');
             const selectedPoolDiv = document.getElementById('selected-pool');
+            const absentPoolDiv = document.getElementById('absent-pool');
 
             // --- Child Windows ---
             let revealWindow = null;
@@ -210,6 +268,8 @@
                 // Clear existing lists
                 poolList.innerHTML = '';
                 selectedList.innerHTML = '';
+                absentList.innerHTML = '';
+
                 lastSelectedDisplay.textContent = '---';
 
                 const names = namesText.split(/[,|\n|\r\n]+/).map(name => name.trim()).filter(name => name !== '');
@@ -316,7 +376,7 @@
                     <div class="content">
                         <h1 id="winTitle">Choosing name...</h1>
                         <div id="countdown">3</div>
-                        <div id="winner-name"><span id="nameOnly">${name}</span><br><br style="line-height:10px"><button id="winNext" onclick="window.opener.selectRandomName()">Next</button>&nbsp;<button onclick="document.getElementById('nameOnly').innerHTML=''">Clear</button>&nbsp;<button id="winReset" onclick="window.opener.resetAll()">Reset</button></div>
+                        <div id="winner-name"><span id="nameOnly">${name}</span><br><br style="line-height:10px"><button id="winNext" onclick="window.opener.selectRandomName()">Next</button>&nbsp;<button onclick="document.getElementById('nameOnly').innerHTML=''">Clear</button>&nbsp;<button id="winReset" onclick="window.opener.resetAll()">Reset Selected</button></div>
                     </div>
                 `;
 
@@ -414,9 +474,37 @@
             resetBtn.addEventListener('click', resetAll);
             
             setupDragAndDropListeners(selectionPoolDiv);
+            setupDragAndDropListeners(absentPoolDiv);
             setupDragAndDropListeners(selectedPoolDiv);
+
+            const openLink = document.getElementById('openModal');
+            const closeBtn = document.getElementById('closeModal');
+            const overlay = document.getElementById('modalOverlay');
+
+            // Open modal
+            openLink.addEventListener('click', (e) => {
+                e.preventDefault(); // Prevents the link from jumping to the top of the page
+                overlay.style.display = 'block';
+            });
+
+            // Close modal
+            closeBtn.addEventListener('click', () => {
+                overlay.style.display = 'none';
+            });
+
+            // Optional: Close if the user clicks anywhere on the dark background
+            window.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.style.display = 'none';
+                }
+            });
+
             
-            updateSelectButtonState();
+//            updateSelectButtonState();
+            if (document.getElementById('name-input').value.trim().length !== 0 )
+            {
+                    loadNames();
+            }
         });
     </script>
 </body>
